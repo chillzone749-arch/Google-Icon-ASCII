@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Google Icon ASCII</title>
+    <style>
+        body {
+            background-color: #0d0d0d;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            cursor: grab;
+            user-select: none;
+        }
+
+        body:active {
+            cursor: grabbing;
+        }
+
+        .scene {
+            perspective: 1100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 85%;
+        }
+
+        .pivot {
+            transform-style: preserve-3d;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .ascii-layer {
+            position: absolute;
+            backface-visibility: visible;
+            line-height: 1.05;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            white-space: pre;
+        }
+
+        /* Яркие цвета для лицевой и задней граней */
+        .front .R { color: #EA4335; text-shadow: 0 0 12px rgba(234, 67, 53, 0.5); }
+        .front .Y { color: #FBBC05; text-shadow: 0 0 12px rgba(251, 188, 5, 0.5); }
+        .front .G { color: #34A853; text-shadow: 0 0 12px rgba(52, 168, 83, 0.5); }
+        .front .B { color: #4285F4; text-shadow: 0 0 12px rgba(66, 133, 244, 0.5); }
+
+        /* Затемненные цвета для создания 3D-толщины и теней */
+        .depth .R { color: #691912; }
+        .depth .Y { color: #755702; }
+        .depth .G { color: #144722; }
+        .depth .B { color: #193769; }
+
+        .hint {
+            position: absolute;
+            bottom: 30px;
+            color: #666;
+            font-size: 14px;
+            letter-spacing: 1px;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .ascii-layer { font-size: 11px; letter-spacing: 1px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scene">
+        <div class="pivot" id="pivot"></div>
+    </div>
+
+    <div class="hint">Тяните мышкой или пальцем, чтобы вращать 3D-иконку Google</div>
+
+    <script>
+        const pivot = document.getElementById('pivot');
+
+        // Карта цветов иконки Google (R - красный, Y - желтый, G - зеленый, B - синий)
+        const colorMap = [
+            "         RRRRRRRRRRRR         ",
+            "      RRRRRRRRRRRRRRRRRR      ",
+            "    RRRRRRRRRRRRRRRRRRRRRR    ",
+            "   RRRRRRRRR      RRRRRRRRR   ",
+            "  YYYYRRRR          RRRRRRR   ",
+            " YYYYYYRR              RRR    ",
+            " YYYYYY                       ",
+            "YYYYYYY                       ",
+            "YYYYYYY         BBBBBBBBBBBBBB",
+            "YYYYYYY         BBBBBBBBBBBBBB",
+            "YYYYYYY         BBBBBBBBBBBBBB",
+            "YYYYYYY         BBBBBBBBBBBBBB",
+            " YYYYYY               BBBBBBBB",
+            " YYYYYYGG             BBBBBBBB",
+            "  YYYYGGGG          BBBBBBBBB ",
+            "   GGGGGGGGG      BBBBBBBBBB  ",
+            "    GGGGGGGGGGGGGGGGGGGGGGG   ",
+            "      GGGGGGGGGGGGGGGGGGG     ",
+            "         GGGGGGGGGGGGG        "
+        ];
+
+        // Карта классических ASCII-символов (имитация объема и бликов по краям)
+        const charMap = [
+            "         .:+*%@@%*+:.         ",
+            "      .:+*#%@@@@@@%#*+:.      ",
+            "    .+*#%@@@@%##%@@@@%#*+.    ",
+            "   +*#%@@@%+:    :+%@@@%#*+   ",
+            "  *#%@@@%+.        .+%@@@%#*  ",
+            " #%@@@%+.            .+%@@@%# ",
+            " %@@@%:                :%@@@% ",
+            "%@@@%:                  :%@@@%",
+            "%@@@#           .:+*%@@@@@@@@@",
+            "%@@@#           +*#%@@@@@@@@@@",
+            "%@@@#           +*#%@@@@@@@@@@",
+            "%@@@#           .:+*%@@@@@@@@@",
+            " %@@@%:               :%@@@@@%",
+            " #%@@@%+.             +%@@@@%#",
+            "  *#%@@@%+.         .+%@@@@%* ",
+            "   +*#%@@@%+:     :+%@@@@%*+  ",
+            "    .+*#%@@@@%###%@@@@@#+.    ",
+            "      .:+*#%@@@@@@@@%*:.      ",
+            "         .:+*%@@@@*:.         "
+        ];
+
+        // Собираем HTML-разметку одного слоя из символов и цветов
+        function buildLogoHTML() {
+            let html = '';
+            for (let row = 0; row < charMap.length; row++) {
+                let line = '';
+                for (let col = 0; col < charMap[row].length; col++) {
+                    const ch = charMap[row][col];
+                    const colorCode = colorMap[row][col];
+                    if (ch === ' ') {
+                        line += ' ';
+                    } else {
+                        line += `<span class="${colorCode}">${ch}</span>`;
+                    }
+                }
+                html += line + '\n';
+            }
+            return html;
+        }
+
+        const logoHTML = buildLogoHTML();
+
+        // Настройки 3D-глубины
+        const layersCount = 26; // Толщина иконки
+        const layerStep = 1.4;  // Расстояние между слоями
+
+        for (let i = 0; i < layersCount; i++) {
+            const layer = document.createElement('div');
+            const isEdge = (i === layersCount - 1) || (i === 0);
+            layer.className = 'ascii-layer ' + (isEdge ? 'front' : 'depth');
+            
+            const zOffset = (i - layersCount / 2) * layerStep;
+            layer.style.transform = `translateZ(${zOffset}px)`;
+            layer.innerHTML = logoHTML;
+            
+            pivot.appendChild(layer);
+        }
+
+        // Логика вращения
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+        let rotX = 15;
+        let rotY = -25;
+        let targetRotX = rotX;
+        let targetRotY = rotY;
+
+        function onStart(x, y) {
+            isDragging = true;
+            startX = x;
+            startY = y;
+        }
+
+        function onMove(x, y) {
+            if (!isDragging) return;
+            targetRotY += (x - startX) * 0.5;
+            targetRotX -= (y - startY) * 0.5;
+            startX = x;
+            startY = y;
+        }
+
+        function onEnd() {
+            isDragging = false;
+        }
+
+        window.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', onEnd);
+
+        window.addEventListener('touchstart', (e) => onStart(e.touches[0].clientX, e.touches[0].clientY));
+        window.addEventListener('touchmove', (e) => onMove(e.touches[0].clientX, e.touches[0].clientY));
+        window.addEventListener('touchend', onEnd);
+
+        function animate() {
+            rotX += (targetRotX - rotX) * 0.12;
+            rotY += (targetRotY - rotY) * 0.12;
+            
+            pivot.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
